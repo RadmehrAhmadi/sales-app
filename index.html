@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0d6efd">
+    <title>سیستم فروش و فاکتور</title>
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Vazirmatn Font -->
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+    
+    <!-- Chart.js for dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- html2canvas & jsPDF for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <!-- XLSX for Excel handling -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <!-- QR Code Scanner -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Vazirmatn, -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f4f6f8;
+            direction: rtl;
+            text-align: right;
+            color: #333;
+        }
+        
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding-bottom: 70px;
+        }
+        
+        /* Header */
+        .app-header {
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            color: white;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .app-header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        
+        /* Tab Navigation */
+        .tab-navigation {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            display: flex;
+            justify-content: space-around;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+            z-index: 99;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 0.75rem 0.5rem;
+            border: none;
+            background: white;
+            color: #666;
+            font-family: Vazirmatn;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-top: 3px solid transparent;
+        }
+        
+        .tab-btn.active {
+            color: #0d6efd;
+            border-top-color: #0d6efd;
+            font-weight: 600;
+        }
+        
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            padding: 1rem;
+            animation: fadeIn 0.3s;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Dashboard Cards */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.25rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            transition: transform 0.2s;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .stat-card .label {
+            font-size: 0.85rem;
+            color: #666;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-card .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #0d6efd;
+        }
+        
+        /* Chart Container */
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            margin-bottom: 1.5rem;
+        }
+        
+        .chart-container h3 {
+            margin-bottom: 1rem;
+            color: #333;
+        }
+        
+        /* Quick Actions */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        
+        .action-btn {
+            background: white;
+            border: 2px solid #0d6efd;
+            color: #0d6efd;
+            padding: 1rem;
+            border-radius: 12px;
+            font-family: Vazirmatn;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .action-btn:hover {
+            background: #0d6efd;
+            color: white;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-family: Vazirmatn;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: #0d6efd;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0a58ca;
+        }
+        
+        .btn-success {
+            background: #198754;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #157347;
+        }
+        
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #bb2d3b;
+        }
+        
+        .btn-warning {
+            background: #fd7e14;
+            color: white;
+        }
+        
+        .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+        }
+        
+        /* Forms */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.4rem;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-family: Vazirmatn;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: #0d6efd;
+        }
+        
+        /* Table */
+        .table-container {
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            overflow-x: auto;
+            margin-bottom: 1rem;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 0.75rem;
+            text-align: right;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 700;
+            color: #0d6efd;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            max-width: 600px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s;
+        }
+        
+        @keyframes modalSlideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .modal-header h2 {
+            color: #0d6efd;
+        }
+        
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #666;
+        }
+        
+        /* Invoice Items */
+        .invoice-items {
+            margin: 1rem 0;
+        }
+        
+        .invoice-item {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto;
+            gap: 0.5rem;
+            align-items: center;
+            padding: 0.75rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .invoice-total {
+            background: #0d6efd;
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin: 1rem 0;
+        }
+        
+        /* Alert */
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            animation: slideDown 0.3s;
+        }
+        
+        .alert-success {
+            background: #d1e7dd;
+            color: #0a3622;
+            border: 1px solid #a3cfbb;
+        }
+        
+        .alert-danger {
+            background: #f8d7da;
+            color: #58151c;
+            border: 1px solid #f1aeb5;
+        }
+        
+        @keyframes slideDown {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        
+        /* Persian Number Support */
+        .persian-num {
+            font-feature-settings: "ss01";
+        }
+        
+        /* Hidden */
+        .hidden {
+            display: none !important;
+        }
+        
+        /* QR Scanner */
+        #qr-reader {
+            width: 100%;
+            margin: 1rem 0;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .invoice-item {
+                grid-template-columns: 1fr;
+                gap: 0.25rem;
+            }
+            
+            .app-header h1 {
+                font-size: 1.2rem;
+            }
+        }
+        
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #0d6efd;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 2rem auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* PDF Print Styles */
+        .pdf-content {
+            display: none;
+            position: absolute;
+            left: -9999px;
+            background: white;
+            padding: 20px;
+            width: 210mm;
+        }
+
+        .pdf-content.generating {
+            display: block;
+        }
+
+        .pdf-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #0d6efd;
+            padding-bottom: 10px;
+        }
+
+        .pdf-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        .pdf-table th,
+        .pdf-table td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: right;
+        }
+
+        .pdf-table th {
+            background-color: #0d6efd;
+            color: white;
+        }
+
+        .pdf-footer {
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 2px solid #0d6efd;
+            text-align: right;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>📱 سیستم فروش و فاکتور</h1>
+        </header>
+
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <div class="dashboard-grid">
+                <div class="stat-card">
+                    <div class="label">مبلغ کل فروش امروز</div>
+                    <div class="value persian-num" id="todaySales">۰</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">تعداد فاکتورهای امروز</div>
+                    <div class="value persian-num" id="todayInvoices">۰</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">مبلغ فروش ماه</div>
+                    <div class="value persian-num" id="monthSales">۰</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">تعداد فاکتورهای ماه</div>
+                    <div class="value persian-num" id="monthInvoices">۰</div>
+                </div>
+                <div class="stat-card">
+                    <div class="label">تعداد کل کالاها</div>
+                    <div class="value persian-num" id="productCount">۰</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3>نمودار فروش هفته</h3>
+                <canvas id="salesChart"></canvas>
+            </div>
+
+            <div class="quick-actions">
+                <button class="action-btn" onclick="showNewInvoiceModal()">
+                    🧾 فاکتور جدید
+                </button>
+                <button class="action-btn" onclick="app.switchTab('products')">
+                    🏷️ مدیریت اقلام
+                </button>
+                <button class="action-btn" onclick="app.switchTab('reports')">
+                    📈 گزارشات
+                </button>
+                <button class="action-btn" onclick="app.exportBackup()">
+                    💾 پشتیبان‌گیری
+                </button>
+            </div>
+        </div>
+
+        <!-- Products Tab -->
+        <div id="products" class="tab-content">
+            <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button class="btn btn-primary" onclick="showAddProductModal()">
+                    ➕ افزودن کالای جدید
+                </button>
+                <button class="btn btn-success" onclick="document.getElementById('excelUpload').click()">
+                    📊 بارگذاری از Excel
+                </button>
+                <input type="file" id="excelUpload" accept=".xlsx,.xls" style="display: none;" onchange="app.importFromExcel(event)">
+            </div>
+
+            <div class="table-container">
+                <table id="productsTable">
+                    <thead>
+                        <tr>
+                            <th>کد</th>
+                            <th>نام کالا</th>
+                            <th>قیمت (تومان)</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Invoices Tab -->
+        <div id="invoices" class="tab-content">
+            <div style="margin-bottom: 1rem;">
+                <button class="btn btn-primary" onclick="showNewInvoiceModal()">
+                    ➕ فاکتور جدید
+                </button>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>شماره</th>
+                            <th>نام مشتری</th>
+                            <th>تاریخ</th>
+                            <th>تعداد کارتن</th>
+                            <th>مبلغ کل</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="invoicesTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Reports Tab -->
+        <div id="reports" class="tab-content">
+            <div class="form-group">
+                <label>انتخاب تاریخ:</label>
+                <input type="date" id="reportDate" class="form-control" onchange="app.generateDailyReport()">
+            </div>
+
+            <div id="reportContent">
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <nav class="tab-navigation">
+            <button class="tab-btn active" data-tab="dashboard">📊 داشبورد</button>
+            <button class="tab-btn" data-tab="products">🏷️ اقلام</button>
+            <button class="tab-btn" data-tab="invoices">🧾 فاکتورها</button>
+            <button class="tab-btn" data-tab="reports">📈 گزارش</button>
+        </nav>
+    </div>
+
+    <!-- Add/Edit Product Modal -->
+    <div id="productModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="productModalTitle">افزودن کالای جدید</h2>
+                <button class="close-modal" onclick="closeModal('productModal')">&times;</button>
+            </div>
+            <form id="productForm" onsubmit="app.saveProduct(event)">
+                <input type="hidden" id="editProductCode">
+                <div class="form-group">
+                    <label>کد کالا *</label>
+                    <input type="text" id="productCode" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>نام کالا *</label>
+                    <input type="text" id="productName" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label>قیمت (تومان) *</label>
+                    <input type="number" id="productPrice" class="form-control" required min="0">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">ذخیره</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Invoice Modal -->
+    <div id="invoiceModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="invoiceModalTitle">فاکتور جدید</h2>
+                <button class="close-modal" onclick="closeModal('invoiceModal')">&times;</button>
+            </div>
+            <form id="invoiceForm" onsubmit="app.saveInvoice(event)">
+                <input type="hidden" id="editInvoiceId">
+                
+                <div class="form-group">
+                    <label>نام مشتری *</label>
+                    <input type="text" id="customerName" class="form-control" required>
+                </div>
+                
+                <div class="form-group">
+                    <label>تاریخ</label>
+                    <input type="date" id="invoiceDate" class="form-control">
+                </div>
+                
+                <div class="form-group">
+                    <label>تعداد کارتن</label>
+                    <input type="number" id="cartonCount" class="form-control" min="0">
+                </div>
+
+                <div style="margin: 1rem 0;">
+                    <button type="button" class="btn btn-success btn-sm" onclick="app.toggleQRScanner()">
+                        📷 اسکن بارکد
+                    </button>
+                </div>
+
+                <div id="qr-reader" class="hidden"></div>
+
+                <h3 style="margin: 1rem 0;">اقلام فاکتور</h3>
+                
+                <div class="form-group">
+                    <label>انتخاب کالا</label>
+                    <select id="selectProduct" class="form-control">
+                        <option value="">-- انتخاب کنید --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>تعداد</label>
+                    <input type="number" id="itemQuantity" class="form-control" min="1" value="1">
+                </div>
+
+                <button type="button" class="btn btn-success" style="width: 100%; margin-bottom: 1rem;" onclick="app.addInvoiceItem()">
+                    ➕ افزودن به فاکتور
+                </button>
+
+                <div id="invoiceItems" class="invoice-items"></div>
+
+                <div class="invoice-total">
+                    جمع کل: <span id="invoiceTotal">۰</span> تومان
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%;">ذخیره فاکتور</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- PDF Container (hidden) -->
+    <div id="pdfContent" class="pdf-content"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
